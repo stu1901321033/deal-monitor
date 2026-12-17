@@ -1351,7 +1351,7 @@
   },
   "zkdoverie:4290389": {
    "last_seen": "2026-12-17",
-   "price": 139.0,
+   "price": 115.0,
    "title": "SONY"
   },
   "zkdoverie:4293582": {
@@ -3195,5 +3195,8 @@
    "title": "HUAWEI NOVA 10 PRO"
   }
  },
- "warned": {}
+ "warned": {
+  "Zalojna24 – Фотоапарати/камери": "2026-12-17",
+  "lihvari": "2026-12-17"
+ }
 }
