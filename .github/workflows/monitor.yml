@@ -2,7 +2,7 @@ name: Deal monitor
 
 on:
   schedule:
-    - cron: "*/15 * * * *"   # every 15 minutes (GitHub may run it a few minutes late)
+    - cron: "*/15 * * * *"   # every 15 minutes (GitHub may start it a few minutes late)
   workflow_dispatch:          # lets you press "Run workflow" by hand
 
 permissions:
