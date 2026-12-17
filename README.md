@@ -1,6 +1,6 @@
 # Deal monitor
 
-Checks pawn-shop categories every 15 minutes on GitHub's servers and sends you a
+Checks pawn-shop categories every 30 minutes on GitHub's servers and sends you a
 phone notification (ntfy app) when a new product appears above your price limit.
 Your phone or PC doesn't need to be on.
 
@@ -32,7 +32,7 @@ Repo → **Settings → Secrets and variables → Actions → New repository sec
 Repo → **Actions** tab → enable workflows if asked → **Deal monitor** →
 **Run workflow**. After a minute or two, you should get the message
 "✅ Monitoring started". The first run saves what's in the shops right now
-without alerting you. After that, it runs by itself every ~15 minutes.
+without alerting you. After that, it runs by itself every ~30 minutes (at :07 and :37).
 
 ## Changing things
 
@@ -40,7 +40,7 @@ Edit `config.json` on GitHub (pencil icon):
 
 - `"check": "daily"` – check that category only once a day, just after midnight
   (Bulgarian time), and send its new items then. Right now this is set for
-  Доверие phones. Remove the line to check it every 15 minutes again.
+  Доверие phones. Remove the line to check it every 30 minutes again.
 - `min_price` – the minimum price in € (0 = alert for everything)
 - to add a category, copy a block from the same shop and change `name` and the
   URL. Every `name` must be different.
@@ -54,5 +54,4 @@ Edit `config.json` on GitHub (pencil icon):
 - The **Actions** tab shows a log of every run, including how many products
   each category had. That's the place to look if something seems off.
 - GitHub sometimes runs scheduled jobs a few minutes late.
-- Private repo instead of public? Change `*/15` to `*/30` in `monitor.yml`,
-  or you'll run past the free monthly minutes.
+- To change how often it checks, edit the `cron:` line in `monitor.yml`.
