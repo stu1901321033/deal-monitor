@@ -3,13 +3,12 @@
 Deal monitor for pawn-shop websites.
 
 Checks the category pages listed in config.json, remembers every product it
-has seen in state.json, and sends a Telegram message when a new product shows
+has seen in state.json, and sends a phone notification (ntfy app) when a new product shows
 up and it costs at least the category's min_price.
 
 Run:  python monitor.py          normal run
       python monitor.py --test   only print what was found, no alerts, no saving
 """
-import html
 import json
 import os
 import re
@@ -209,59 +208,73 @@ def scrape_category(session, cat):
     return found, True
 
 
-# ---------------------------------------------------------------- telegram
+# ---------------------------------------------------------------- notifications (ntfy)
 
-def send_telegram(text):
-    token = os.environ.get("TELEGRAM_TOKEN")
-    chat = os.environ.get("TELEGRAM_CHAT_ID")
-    if TEST_MODE or not token or not chat:
-        print("[telegram]\n" + re.sub(r"<[^>]+>", "", text) + "\n")
+NTFY_SERVER = "https://ntfy.sh"
+MAX_BYTES = 3500               # ntfy turns longer messages into attachments
+
+
+def notify(title, message, click=None, tags=None, priority=3):
+    """Send a push notification to the ntfy topic in the NTFY_TOPIC secret."""
+    topic = os.environ.get("NTFY_TOPIC", "").strip()
+    if TEST_MODE or not topic:
+        print(f"[notification] {title}\n{message}\n")
         return
+    payload = {"topic": topic, "title": title, "message": message,
+               "tags": tags or [], "priority": priority}
+    if click:
+        payload["click"] = click
     for attempt in range(3):
         try:
-            r = requests.post(
-                f"https://api.telegram.org/bot{token}/sendMessage",
-                data={"chat_id": chat, "text": text, "parse_mode": "HTML"},
-                timeout=20,
-            )
+            r = requests.post(NTFY_SERVER, json=payload, timeout=20)
             if r.status_code == 429:
-                time.sleep(r.json().get("parameters", {}).get("retry_after", 5))
+                time.sleep(10)
                 continue
             if not r.ok:
-                print("Telegram error:", r.status_code, r.text[:200])
+                print("ntfy error:", r.status_code, r.text[:200])
             return
         except Exception as e:
-            print("Telegram error:", e)
+            print("ntfy error:", e)
             time.sleep(3)
 
 
-def format_alert(kind, cat, item, old_price=None):
-    e = html.escape
-    price = f"{item['price']:.2f} €" if item["price"] is not None else "price ?"
-    head = "🆕 New" if kind == "new" else "📉 Price drop"
-    line = f"{head} · <b>{e(cat['name'])}</b>\n<a href=\"{e(item['url'])}\">{e(item['title'])}</a>\n💶 {price}"
-    if old_price is not None:
-        line += f" (was {old_price:.2f} €)"
-    if item.get("note"):
-        line += f"\n⚠️ {e(item['note'])}"
-    return line
+def price_str(item):
+    return f"{item['price']:.2f} €" if item["price"] is not None else "price ?"
 
 
 def send_alerts(alerts):
+    """alerts = list of (category, item). One item -> its own notification,
+    several -> grouped into one (split only if very long)."""
     if not alerts:
         return
     if len(alerts) == 1:
-        send_telegram(alerts[0])
+        cat, it = alerts[0]
+        msg = f"{it['title']}\n{price_str(it)}"
+        if it.get("note"):
+            msg += f"\n⚠️ {it['note']}"
+        notify(f"🆕 {cat['name']}", msg, click=it["url"], tags=["shopping_cart"], priority=4)
         return
-    chunk = f"🔔 {len(alerts)} new deals\n\n"
-    for a in alerts:
-        if len(chunk) + len(a) > 3800:
-            send_telegram(chunk)
-            time.sleep(0.5)
-            chunk = ""
-        chunk += a + "\n\n"
-    if chunk.strip():
-        send_telegram(chunk)
+
+    blocks = []
+    for cat, it in alerts:
+        b = f"• {it['title']} – {price_str(it)}"
+        if it.get("note"):
+            b += f" ⚠️ {it['note']}"
+        b += f"\n  ({cat['name']})\n  {it['url']}"
+        blocks.append(b)
+
+    chunks, cur = [], ""
+    for b in blocks:
+        if cur and len((cur + "\n\n" + b).encode("utf-8")) > MAX_BYTES:
+            chunks.append(cur)
+            cur = b
+        else:
+            cur = b if not cur else cur + "\n\n" + b
+    chunks.append(cur)
+    for i, c in enumerate(chunks):
+        part = f" ({i + 1}/{len(chunks)})" if len(chunks) > 1 else ""
+        notify(f"🔔 {len(alerts)} new deals{part}", c, tags=["shopping_cart"], priority=4)
+        time.sleep(1)
 
 
 # ---------------------------------------------------------------- main
@@ -307,9 +320,9 @@ def main():
             blocked_sites.add(site)
             print("  ! blocked by the site's bot check")
             if warned.get(site) != TODAY:
-                send_telegram(f"⚠️ <b>{html.escape(site)}</b> is showing a bot check to the "
-                              "monitor, so its categories can't be checked right now. "
-                              "(You'll get this at most once a day.)")
+                notify(f"⚠️ {site} is blocking the check",
+                       "The site showed a bot check, so its categories were skipped. "
+                       "(You'll get this at most once a day.)", tags=["warning"])
                 warned[site] = TODAY
             continue
 
@@ -322,8 +335,8 @@ def main():
 
         if not items:
             if warned.get(name) != TODAY:
-                send_telegram(f"⚠️ Found 0 products in <b>{html.escape(name)}</b>. "
-                              "The category may be empty or the site layout changed.")
+                notify(f"⚠️ 0 products in {name}",
+                       "The category may be empty or the site layout changed.", tags=["warning"])
                 warned[name] = TODAY
             continue
 
@@ -335,7 +348,7 @@ def main():
             old = seen.get(key)
             price_ok = it["price"] is None or it["price"] >= min_price
             if old is None and not first_run and price_ok:
-                alerts.append(format_alert("new", cat, it))
+                alerts.append((cat, it))
             seen[key] = {"title": it["title"], "price": it["price"], "last_seen": TODAY}
 
         if first_run and complete:
@@ -346,8 +359,9 @@ def main():
         return
 
     if started:
-        send_telegram("✅ Monitoring started. Current products saved (no alerts for these):\n"
-                      + "\n".join(html.escape(s) for s in started))
+        notify("✅ Monitoring started",
+               "Current products saved (no alerts for these):\n" + "\n".join(started),
+               tags=["white_check_mark"])
     send_alerts(alerts)
     print(f"{len(alerts)} alert(s) sent")
 

@@ -1,17 +1,14 @@
 # Deal monitor
 
 Checks pawn-shop categories every 15 minutes on GitHub's servers and sends you a
-Telegram message when a new product appears above your price limit.
+phone notification (ntfy app) when a new product appears above your price limit.
 Your phone or PC doesn't need to be on.
 
-## 1. Make a Telegram bot (2 min)
+## 1. Set up notifications (2 min)
 
-1. In Telegram, open **@BotFather** → send `/newbot` → pick a name.
-   It gives you a **token** like `123456:ABC-xyz…`. Keep it private.
-2. Open your new bot and press **Start** (send it any message).
-3. In a browser, open
-   `https://api.telegram.org/bot<YOUR_TOKEN>/getUpdates`
-   and find `"chat":{"id":123456789` — that number is your **chat id**.
+1. Install the free **ntfy** app (Play Store / App Store).
+2. Tap **+** and subscribe to a topic name you make up, e.g. `ivan-deals-x7k29q`.
+   Anyone who knows the name can read the alerts, so make it hard to guess.
 
 ## 2. Put the files on GitHub
 
@@ -28,8 +25,7 @@ Your phone or PC doesn't need to be on.
 
 Repo → **Settings → Secrets and variables → Actions → New repository secret**:
 
-- `TELEGRAM_TOKEN` = the token from BotFather
-- `TELEGRAM_CHAT_ID` = your chat id
+- `NTFY_TOPIC` = your topic name, exactly as in the app
 
 ## 4. Start it
 
