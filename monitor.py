@@ -333,9 +333,19 @@ def main():
                 print(f"    {pid:>9}  {p:>11}  {it['title'][:60]}")
             continue
 
+        if not items and not complete:
+            # the site didn't answer (timeout, connection error, server error)
+            if warned.get(site) != TODAY:
+                notify(f"⚠️ {site} couldn't be reached",
+                       "The site didn't respond, so its categories were skipped this time. "
+                       "It will be tried again on the next check. "
+                       "(You'll get this at most once a day.)", tags=["warning"])
+                warned[site] = TODAY
+            continue
         if not items:
             if warned.get(name) != TODAY:
                 notify(f"⚠️ 0 products in {name}",
+                       "The site answered but no products were found. "
                        "The category may be empty or the site layout changed.", tags=["warning"])
                 warned[name] = TODAY
             continue
