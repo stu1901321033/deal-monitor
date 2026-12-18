@@ -242,38 +242,32 @@ def price_str(item):
     return f"{item['price']:.2f} €" if item["price"] is not None else "price ?"
 
 
+PER_MESSAGE = 3                # the ntfy app cuts long previews, so keep each message short
+
+
 def send_alerts(alerts):
-    """alerts = list of (category, item). One item -> its own notification,
-    several -> grouped into one (split only if very long)."""
+    """alerts = list of (category, item). Sent in short messages of up to
+    PER_MESSAGE items each, so the phone preview never cuts anything off."""
     if not alerts:
         return
-    if len(alerts) == 1:
-        cat, it = alerts[0]
-        msg = f"{it['title']}\n{price_str(it)}"
-        if it.get("note"):
-            msg += f"\n⚠️ {it['note']}"
-        notify(f"🆕 {cat['name']}", msg, click=it["url"], tags=["shopping_cart"], priority=4)
-        return
-
-    blocks = []
-    for cat, it in alerts:
-        b = f"• {it['title']} – {price_str(it)}"
-        if it.get("note"):
-            b += f" ⚠️ {it['note']}"
-        b += f"\n  ({cat['name']})\n  {it['url']}"
-        blocks.append(b)
-
-    chunks, cur = [], ""
-    for b in blocks:
-        if cur and len((cur + "\n\n" + b).encode("utf-8")) > MAX_BYTES:
-            chunks.append(cur)
-            cur = b
-        else:
-            cur = b if not cur else cur + "\n\n" + b
-    chunks.append(cur)
-    for i, c in enumerate(chunks):
-        part = f" ({i + 1}/{len(chunks)})" if len(chunks) > 1 else ""
-        notify(f"🔔 {len(alerts)} new deals{part}", c, tags=["shopping_cart"], priority=4)
+    alerts = sorted(alerts, key=lambda a: a[0]["name"])
+    chunks = [alerts[i:i + PER_MESSAGE] for i in range(0, len(alerts), PER_MESSAGE)]
+    for n, chunk in enumerate(chunks, 1):
+        cats = {c["name"] for c, _ in chunk}
+        same_cat = len(cats) == 1
+        lines = []
+        for cat, it in chunk:
+            line = f"• {it['title']} – {price_str(it)}"
+            if it.get("note"):
+                line += " ⚠️ reserved"
+            if not same_cat:
+                line += f" ({cat['name']})"
+            lines.append(line + "\n" + it["url"])
+        part = f" · {n}/{len(chunks)}" if len(chunks) > 1 else ""
+        where = next(iter(cats)) if same_cat else "several categories"
+        title = f"🔔 {len(alerts)} new · {where}{part}" if len(alerts) > 1 else f"🆕 {where}"
+        click = chunk[0][1]["url"] if len(chunk) == 1 else None
+        notify(title, "\n\n".join(lines), click=click, tags=["shopping_cart"], priority=4)
         time.sleep(1)
 
 
