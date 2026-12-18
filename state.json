@@ -1871,7 +1871,7 @@
   },
   "zkdoverie:4384315": {
    "last_seen": "2026-12-18",
-   "price": 129.0,
+   "price": 120.0,
    "title": "Sony"
   },
   "zkdoverie:4384397": {
@@ -1959,6 +1959,11 @@
    "price": 160.0,
    "title": "lenovo TAB M8"
   },
+  "zkdoverie:4396545": {
+   "last_seen": "2026-12-18",
+   "price": 167.0,
+   "title": "SAMSUNG s10 lite"
+  },
   "zkdoverie:4396859": {
    "last_seen": "2026-12-18",
    "price": 22.0,
@@ -1973,6 +1978,11 @@
    "last_seen": "2026-12-18",
    "price": 108.0,
    "title": "SAMSUNG TAB A11"
+  },
+  "zkdoverie:4402295": {
+   "last_seen": "2026-12-18",
+   "price": 95.0,
+   "title": "SAMSUNG ТАБ А9"
   },
   "zkdoverie:4402319": {
    "last_seen": "2026-12-18",
@@ -2289,6 +2299,16 @@
    "price": 87.0,
    "title": "NOKIA T21"
   },
+  "zkdoverie:4432138": {
+   "last_seen": "2026-12-18",
+   "price": 359.0,
+   "title": "GARMIN"
+  },
+  "zkdoverie:4432140": {
+   "last_seen": "2026-12-18",
+   "price": 159.0,
+   "title": "LOGITECH"
+  },
   "zkdoverie:4432180": {
    "last_seen": "2026-12-18",
    "price": 179.0,
@@ -2413,6 +2433,11 @@
    "last_seen": "2026-12-18",
    "price": 549.0,
    "title": "SAMSUNG S25 (2025)"
+  },
+  "zkdoverie:4437414": {
+   "last_seen": "2026-12-18",
+   "price": 64.0,
+   "title": "LENOVO TB7305"
   },
   "zkdoverie:4437851": {
    "last_seen": "2026-12-18",
@@ -2743,6 +2768,11 @@
    "last_seen": "2026-12-18",
    "price": 74.0,
    "title": "HAMMER IRON VA"
+  },
+  "zkdoverie:4455778": {
+   "last_seen": "2026-12-18",
+   "price": 99.0,
+   "title": "PLAYSTATION 4"
   },
   "zkdoverie:4455996": {
    "last_seen": "2026-12-18",
